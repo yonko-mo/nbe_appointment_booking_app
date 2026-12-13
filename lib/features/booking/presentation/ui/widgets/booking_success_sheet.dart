@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_sizes.dart';
 import '../../../domain/models/booking_details.dart';
 import '../booking_formatters.dart';
 
@@ -15,7 +16,7 @@ Future<void> showBookingSuccessSheet(
     useSafeArea: true,
     backgroundColor: AppColors.surface,
     barrierColor: const Color(0x80000000),
-    constraints: const BoxConstraints(maxWidth: 448),
+    constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),

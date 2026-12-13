@@ -155,8 +155,7 @@ void main() {
 
     blocTest<SlotsCubit, SlotsState>(
       'gives up waiting after the timeout',
-      build: () =>
-          SlotsCubit(repo, timeout: const Duration(milliseconds: 10)),
+      build: () => SlotsCubit(repo, timeout: const Duration(milliseconds: 10)),
       act: (cubit) => cubit.watch('cairo_moqattam', _date),
       wait: const Duration(milliseconds: 50),
       expect: () => [

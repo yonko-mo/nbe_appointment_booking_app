@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_sizes.dart';
 
 /// The soft box under the button: attendance guidance or submission status.
 class NoticeBox extends StatelessWidget {
@@ -16,7 +17,7 @@ class NoticeBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft,
         border: Border.all(color: AppColors.border),
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: AppRadii.fieldBorder,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +57,7 @@ class FailureBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.errorContainer,
           border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
+          borderRadius: AppRadii.fieldBorder,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_sizes.dart';
 import 'app_text_theme.dart';
 
 abstract final class AppTheme {
@@ -55,7 +56,7 @@ abstract final class AppTheme {
   static InputDecorationThemeData _inputTheme(TextTheme textTheme) {
     OutlineInputBorder border(Color color, [double width = 1]) {
       return OutlineInputBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: AppRadii.fieldBorder,
         borderSide: BorderSide(color: color, width: width),
       );
     }
@@ -108,9 +109,7 @@ abstract final class AppTheme {
       elevation: 1,
       shadowColor: const Color(0x0D000000),
       textStyle: textTheme.labelLarge,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.fieldBorder),
     );
   }
 }

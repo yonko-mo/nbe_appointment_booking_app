@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/static_branches.dart';
 import '../../domain/booking_schedule.dart';
 import '../../domain/repos/booking_repo.dart';
 import '../cubits/booking_cubit.dart';
@@ -60,6 +61,7 @@ class _BookingFormState extends State<_BookingForm> {
       builder: (context, booking) => BlocBuilder<SlotsCubit, SlotsState>(
         builder: (context, slots) => BookingView(
           key: ValueKey(_form),
+          branches: staticBranches,
           schedule: widget.schedule,
           // After success, the chosen slot is taken by this very booking.
           takenSlots: slots is SlotsLoaded && booking is! BookingSuccess

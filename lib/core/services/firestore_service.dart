@@ -14,7 +14,8 @@ class FirestoreService {
     String collection, {
     required Map<String, Object> equalTo,
   }) {
-    var query = _firestore.collection(collection) as Query<Map<String, dynamic>>;
+    var query =
+        _firestore.collection(collection) as Query<Map<String, dynamic>>;
     for (final MapEntry(:key, :value) in equalTo.entries) {
       query = query.where(key, isEqualTo: value);
     }
@@ -47,6 +48,11 @@ class FirestoreService {
         transaction.set(_firestore.doc(path), data);
       }
       return null;
+      // How the booking timeouts fit together: Firestore gives up on the
+      // transaction after these 15 s. FirestoreBookingRepo stops waiting for
+      // it a little earlier (commitTimeout, 14 s), so that its overall limit
+      // (bookingTimeout, 20 s) still leaves time to read whether the booking
+      // was saved.
     }, timeout: const Duration(seconds: 15));
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,6 +83,17 @@ Future<void> _chooseTime(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// The screen reader node of the field that shows [label], and the lines it
+/// is read as.
+({SemanticsNode node, List<String> lines}) _field(
+  WidgetTester tester,
+  String label,
+) {
+  // Some labels also appear as a placeholder; both are in the same node.
+  final node = tester.getSemantics(find.text(label).first);
+  return (node: node, lines: node.getSemanticsData().label.split('\n'));
+}
+
 Future<void> _fillAll(WidgetTester tester, {String id = _validId}) async {
   await tester.enterText(find.byType(TextField), id);
   await _chooseBranch(tester, 0);
@@ -94,7 +106,9 @@ void main() {
 
   testWidgets('opens as designed, without the removed badge', (tester) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('حجز موعد'), findsOneWidget);
@@ -116,7 +130,9 @@ void main() {
     tester,
   ) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.pumpAndSettle();
 
     final field = find.byType(BranchField);
@@ -141,7 +157,13 @@ void main() {
     _screen(tester);
     final submitted = <BookingDetails>[];
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, onSubmit: submitted.add)),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          onSubmit: submitted.add,
+        ),
+      ),
     );
     await _tap(tester, find.text(_submit));
 
@@ -160,7 +182,9 @@ void main() {
 
   testWidgets('the National ID error follows what is typed', (tester) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.enterText(find.byType(TextField), '2980512');
     await tester.pump();
 
@@ -184,7 +208,13 @@ void main() {
     _screen(tester);
     final submitted = <BookingDetails>[];
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, onSubmit: submitted.add)),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          onSubmit: submitted.add,
+        ),
+      ),
     );
     await _fillAll(tester, id: '٢٩٥٠١٠١١٢٣٤٥٦٧');
 
@@ -201,7 +231,9 @@ void main() {
 
   testWidgets('the picker refuses today and weekends', (tester) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
 
     // Today, then a Friday: the preselected first date stays.
     for (final day in ['13', '18']) {
@@ -224,7 +256,9 @@ void main() {
     tester,
   ) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.enterText(find.byType(TextField), _validId);
     await _chooseBranch(tester, 0);
     await _chooseDay(tester, '14');
@@ -247,7 +281,13 @@ void main() {
   testWidgets('asks for a time when free slots are left', (tester) async {
     _screen(tester);
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, takenSlots: const {'09:00'})),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          takenSlots: const {'09:00'},
+        ),
+      ),
     );
     await _chooseBranch(tester, 0);
     await _chooseDay(tester, '14');
@@ -261,7 +301,13 @@ void main() {
   testWidgets('a taken slot cannot be chosen', (tester) async {
     _screen(tester);
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, takenSlots: const {'09:00'})),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          takenSlots: const {'09:00'},
+        ),
+      ),
     );
     await _chooseBranch(tester, 0);
     await _chooseDay(tester, '14');
@@ -283,7 +329,13 @@ void main() {
     final semantics = tester.ensureSemantics();
     _screen(tester);
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, takenSlots: const {'09:00'})),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          takenSlots: const {'09:00'},
+        ),
+      ),
     );
     await _chooseBranch(tester, 0);
     await _chooseDay(tester, '14');
@@ -315,7 +367,9 @@ void main() {
   testWidgets('branch items keep their usual semantics', (tester) async {
     final semantics = tester.ensureSemantics();
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await _tap(tester, find.byType(BranchField));
 
     final name = staticBranches.first.name;
@@ -326,13 +380,113 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('screen readers hear each empty field with its label', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    _screen(tester);
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
+    await tester.pumpAndSettle();
+
+    final id = _field(tester, 'الرقم القومي');
+    expect(id.node, same(tester.getSemantics(find.byType(TextField))));
+    expect(id.node, isSemantics(isTextField: true, value: ''));
+    expect(id.lines.take(3), [
+      'الرقم القومي',
+      'أدخل 14 رقماً',
+      'يُسمح بحجز قادم واحد فقط لكل رقم قومي',
+    ]);
+
+    final branch = _field(tester, 'اختر الفرع');
+    expect(branch.node, isSemantics(isButton: true, hasTapAction: true));
+    // The placeholder repeats the label, so it is not read a second time.
+    expect(branch.lines, ['اختر الفرع']);
+
+    final date = _field(tester, 'تاريخ الزيارة');
+    expect(date.node, isSemantics(isButton: true, hasTapAction: true));
+    expect(date.lines, [
+      'تاريخ الزيارة',
+      'اختر تاريخ الزيارة',
+      'متاح من الأحد إلى الخميس فقط (الجمعة والسبت إجازة رسمية)',
+    ]);
+
+    final time = _field(tester, 'الموعد المتاح');
+    expect(time.node, isSemantics(isButton: true, hasTapAction: false));
+    expect(time.lines, [
+      'الموعد المتاح',
+      'اختر الفرع والتاريخ أولاً',
+      'ساعات العمل من 9 صباحًا إلى 3 عصرًا',
+    ]);
+    semantics.dispose();
+  });
+
+  testWidgets('screen readers hear each filled field with its value', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    _screen(tester);
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
+    await _fillAll(tester);
+
+    final id = _field(tester, 'الرقم القومي');
+    expect(id.node, isSemantics(isTextField: true, value: _validId));
+    expect(id.lines.first, 'الرقم القومي');
+    expect(id.lines, isNot(contains('أدخل 14 رقماً')));
+
+    final branch = _field(tester, 'اختر الفرع');
+    expect(branch.node, isSemantics(isButton: true, hasTapAction: true));
+    expect(branch.lines, ['اختر الفرع', staticBranches.first.name]);
+    expect(_field(tester, 'تاريخ الزيارة').lines.take(2), [
+      'تاريخ الزيارة',
+      _monday,
+    ]);
+    final time = _field(tester, 'الموعد المتاح');
+    expect(time.node, isSemantics(isButton: true, hasTapAction: true));
+    expect(time.lines.take(2), ['الموعد المتاح', '10 صباحًا']);
+    semantics.dispose();
+  });
+
+  testWidgets('screen readers hear each error with its field', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _screen(tester);
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
+    await _tap(tester, find.text(_submit));
+
+    expect(
+      _field(tester, 'الرقم القومي').lines,
+      contains('يجب إدخال الرقم القومي المكون من 14 رقماً'),
+    );
+    expect(_field(tester, 'اختر الفرع').lines, [
+      'اختر الفرع',
+      'اختر فرع البنك الأهلي المصري',
+      _branchError,
+    ]);
+    expect(_field(tester, 'تاريخ الزيارة').lines.last, _dateError);
+    expect(_field(tester, 'الموعد المتاح').lines.last, _timeError);
+    semantics.dispose();
+  });
+
   testWidgets('clears a chosen slot that becomes taken', (tester) async {
     _screen(tester);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await _fillAll(tester);
 
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, takenSlots: const {'10:00'})),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          takenSlots: const {'10:00'},
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -345,6 +499,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         BookingView(
+          branches: staticBranches,
           schedule: _schedule,
           takenSlots: BookingSchedule.slots.toSet(),
         ),
@@ -363,6 +518,7 @@ void main() {
     final submitted = <BookingDetails>[];
     Widget view({required bool isSubmitting}) => _app(
       BookingView(
+        branches: staticBranches,
         schedule: _schedule,
         isSubmitting: isSubmitting,
         onSubmit: submitted.add,
@@ -394,7 +550,13 @@ void main() {
   testWidgets('shows why a booking failed', (tester) async {
     _screen(tester);
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule, failureMessage: 'سبب الفشل')),
+      _app(
+        BookingView(
+          branches: staticBranches,
+          schedule: _schedule,
+          failureMessage: 'سبب الفشل',
+        ),
+      ),
     );
 
     expect(find.text(_failureTitle), findsOneWidget);
@@ -439,7 +601,9 @@ void main() {
   testWidgets('the header stays put while the form scrolls', (tester) async {
     _screen(tester, const Size(390, 700));
     tester.view.padding = const FakeViewPadding(top: 40);
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.pumpAndSettle();
     final title = tester.getTopLeft(find.text('حجز موعد'));
     final label = tester.getTopLeft(find.text('الرقم القومي'));
@@ -457,7 +621,9 @@ void main() {
     tester,
   ) async {
     _screen(tester, const Size(320, 568));
-    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await tester.pumpWidget(
+      _app(BookingView(branches: staticBranches, schedule: _schedule)),
+    );
     await tester.showKeyboard(find.byType(TextField));
     expect(find.byType(PinnedHeaderSliver), findsOneWidget);
 
@@ -476,7 +642,10 @@ void main() {
   testWidgets('fits a small screen with large text', (tester) async {
     _screen(tester, const Size(320, 568));
     await tester.pumpWidget(
-      _app(BookingView(schedule: _schedule), textScale: 2),
+      _app(
+        BookingView(branches: staticBranches, schedule: _schedule),
+        textScale: 2,
+      ),
     );
     await tester.scrollUntilVisible(
       find.text(_submit),

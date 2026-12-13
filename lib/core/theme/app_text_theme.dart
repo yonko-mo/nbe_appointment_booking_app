@@ -1,12 +1,13 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// IBM Plex Sans Arabic in the sizes and weights of the Figma design system.
 ///
-/// google_fonts registers one font family per weight, so each style asks for
-/// its weight here. Use these styles as they are: changing only the weight with
-/// `copyWith` would fake the bold instead of loading the real font.
+/// The font is bundled with the app (see `pubspec.yaml`), one file per weight:
+/// 400, 500, 600 and 700. Each weight is a real font file, so a style must use
+/// one of these four weights to avoid a synthesized bold.
 abstract final class AppTextTheme {
+  static const String fontFamily = 'IBMPlexSansArabic';
+
   static TextTheme build() {
     return TextTheme(
       // Styles named in the design system: size / line height.
@@ -30,7 +31,8 @@ abstract final class AppTextTheme {
   }
 
   static TextStyle _style(FontWeight weight, double size, double lineHeight) {
-    return GoogleFonts.ibmPlexSansArabic(
+    return TextStyle(
+      fontFamily: fontFamily,
       fontWeight: weight,
       fontSize: size,
       height: lineHeight / size,
@@ -39,5 +41,5 @@ abstract final class AppTextTheme {
   }
 
   static TextStyle _family(FontWeight weight) =>
-      GoogleFonts.ibmPlexSansArabic(fontWeight: weight);
+      TextStyle(fontFamily: fontFamily, fontWeight: weight);
 }

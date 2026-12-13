@@ -52,7 +52,7 @@ class NationalIdField extends StatelessWidget {
         decoration: bookingFieldDecoration(
           icon: Icons.badge_outlined,
           hasError: error != null,
-          hintText: 'أدخل 14 رقماً',
+          hintText: 'أدخل $length رقماً',
           enabled: !locked,
           suffix: Padding(
             padding: const EdgeInsetsDirectional.only(start: 8, end: 12),

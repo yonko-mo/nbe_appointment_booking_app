@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helper/validators.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../data/static_branches.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../domain/booking_schedule.dart';
 import '../../domain/models/booking_details.dart';
 import '../../domain/models/branch.dart';
@@ -22,6 +22,7 @@ import 'widgets/time_field.dart';
 class BookingView extends StatefulWidget {
   const BookingView({
     super.key,
+    required this.branches,
     this.schedule,
     this.takenSlots = const {},
     this.slotsLoading = false,
@@ -32,6 +33,9 @@ class BookingView extends StatefulWidget {
     this.failureMessage,
     this.onSubmit,
   });
+
+  /// The branches the user can choose from.
+  final List<Branch> branches;
 
   /// Defaults to the real clock.
   final BookingSchedule? schedule;
@@ -69,6 +73,16 @@ class _BookingViewState extends State<BookingView> {
   /// The smallest visible height at which the header is kept in place.
   static const double _minPinHeight = 440;
 
+  static const String _branchRequired = 'يرجى اختيار الفرع';
+  static const String _dateRequired =
+      'يرجى اختيار تاريخ الزيارة (من الأحد إلى الخميس)';
+  static const String _timeRequired = 'يرجى اختيار الموعد المتاح';
+  static const String _timeRequiredDayFull =
+      'يرجى اختيار الموعد المتاح — لا توجد مواعيد متاحة حالياً';
+  static const String _fixFields =
+      'يرجى تصحيح الحقول المحددة أدناه. لا يمكن إنشاء أكثر من حجز لنفس الرقم '
+      'القومي أو حجز موعد محجوز مسبقاً.';
+
   late final BookingSchedule _schedule = widget.schedule ?? BookingSchedule();
   final TextEditingController _nationalId = TextEditingController();
 
@@ -99,24 +113,24 @@ class _BookingViewState extends State<BookingView> {
   String? get _nationalIdError =>
       Validators.validateNationalId(_nationalId.text, today: _schedule.today);
 
-  String? get _branchError => _branch == null ? 'يرجى اختيار الفرع' : null;
+  String? get _branchError => _branch == null ? _branchRequired : null;
 
   // A chosen date can stop being bookable if the app stays open past midnight.
   String? get _dateError {
     final date = _date;
     if (date != null && _schedule.isBookable(date)) return null;
-    return 'يرجى اختيار تاريخ الزيارة (من الأحد إلى الخميس)';
+    return _dateRequired;
   }
+
+  /// A branch and a date are chosen, and every slot of that day is taken.
+  bool get _dayIsFull =>
+      _branch != null &&
+      _date != null &&
+      BookingSchedule.slots.every(widget.takenSlots.contains);
 
   String? get _timeError {
     if (_time != null) return null;
-    final full =
-        _branch != null &&
-        _date != null &&
-        BookingSchedule.slots.every(widget.takenSlots.contains);
-    return full
-        ? 'يرجى اختيار الموعد المتاح — لا توجد مواعيد متاحة حالياً'
-        : 'يرجى اختيار الموعد المتاح';
+    return _dayIsFull ? _timeRequiredDayFull : _timeRequired;
   }
 
   bool get _isValid =>
@@ -176,10 +190,7 @@ class _BookingViewState extends State<BookingView> {
     final failure = locked
         ? null
         : widget.failureMessage ??
-              (showErrors && !_isValid
-                  ? 'يرجى تصحيح الحقول المحددة أدناه. لا يمكن إنشاء أكثر من '
-                        'حجز لنفس الرقم القومي أو حجز موعد محجوز مسبقاً.'
-                  : null);
+              (showErrors && !_isValid ? _fixFields : null);
 
     return Scaffold(
       // White behind the status bar, so scrolled content never runs under it.
@@ -231,7 +242,9 @@ class _BookingViewState extends State<BookingView> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 448),
+          constraints: const BoxConstraints(
+            maxWidth: AppLayout.maxContentWidth,
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: Column(
@@ -274,7 +287,7 @@ class _BookingViewState extends State<BookingView> {
           ),
           gap,
           BranchField(
-            branches: staticBranches,
+            branches: widget.branches,
             selected: _branch,
             onChanged: (branch) {
               if (branch != _branch) {
@@ -301,6 +314,7 @@ class _BookingViewState extends State<BookingView> {
             selected: _time,
             takenSlots: widget.takenSlots,
             ready: _branch != null && _date != null,
+            full: _dayIsFull,
             loading: widget.slotsLoading,
             failed: widget.slotsError != null,
             onChanged: (time) {
@@ -312,28 +326,39 @@ class _BookingViewState extends State<BookingView> {
                 : widget.slotsError ?? (showErrors ? _timeError : null),
             locked: locked,
           ),
-          gap,
-          const SizedBox(height: 8),
+          const SizedBox(height: 32),
           ConfirmButton(isSubmitting: locked, onPressed: _confirm),
           // The design shows no box under the button next to field errors.
-          if (locked) ...const [
-            SizedBox(height: 12),
-            NoticeBox(
-              icon: Icons.sync,
-              text:
-                  'جاري التحقق من الرقم القومي وتوفر الموعد، يرجى الانتظار...',
-            ),
-          ] else if (!showErrors || _isValid) ...const [
-            SizedBox(height: 12),
-            NoticeBox(
-              icon: Icons.verified_user_outlined,
-              text:
-                  'يرجى الحضور قبل الموعد بـ 10 دقائق مع إحضار بطاقة الرقم '
-                  'القومي السارية.',
-            ),
-          ],
+          if (locked)
+            const _BottomNotice.checking()
+          else if (!showErrors || _isValid)
+            const _BottomNotice.arriveEarly(),
         ],
       ),
+    );
+  }
+}
+
+/// The note under the confirm button.
+class _BottomNotice extends StatelessWidget {
+  const _BottomNotice.checking()
+    : icon = Icons.sync,
+      text = 'جاري التحقق من الرقم القومي وتوفر الموعد، يرجى الانتظار...';
+
+  const _BottomNotice.arriveEarly()
+    : icon = Icons.verified_user_outlined,
+      text =
+          'يرجى الحضور قبل الموعد بـ 10 دقائق مع إحضار بطاقة الرقم القومي '
+          'السارية.';
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: NoticeBox(icon: icon, text: text),
     );
   }
 }

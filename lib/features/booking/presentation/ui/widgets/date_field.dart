@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_sizes.dart';
 import '../booking_formatters.dart';
 import 'field_shell.dart';
 
@@ -34,7 +35,7 @@ class DateField extends StatelessWidget {
         enabled: !locked,
         child: InkWell(
           onTap: locked ? null : onTap,
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
+          borderRadius: AppRadii.fieldBorder,
           child: InputDecorator(
             decoration: bookingFieldDecoration(
               icon: Icons.calendar_today_outlined,

@@ -12,6 +12,7 @@ class TimeField extends StatelessWidget {
     required this.selected,
     required this.takenSlots,
     required this.ready,
+    required this.full,
     this.loading = false,
     this.failed = false,
     required this.onChanged,
@@ -27,6 +28,9 @@ class TimeField extends StatelessWidget {
   /// True once a branch and a date are chosen.
   final bool ready;
 
+  /// Every slot of the chosen branch and date is taken.
+  final bool full;
+
   /// The taken slots are still loading.
   final bool loading;
 
@@ -38,7 +42,6 @@ class TimeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final full = ready && BookingSchedule.slots.every(takenSlots.contains);
     final canChoose = ready && !loading && !failed && !full && !locked;
 
     return FieldShell(

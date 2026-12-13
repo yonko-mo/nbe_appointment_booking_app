@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/localization/app_locale.dart';
@@ -9,7 +11,16 @@ import 'features/booking/presentation/ui/booking_page.dart';
 /// Starts the app over [bookingRepo]. Tests pass a fake one.
 void runNbeApp(BookingRepo bookingRepo, {BookingSchedule? schedule}) {
   AppLocale.useWesternDigits();
+  LicenseRegistry.addLicense(_fontLicense);
   runApp(NbeApp(bookingRepo: bookingRepo, schedule: schedule));
+}
+
+/// The bundled font's license, listed with the packages' licenses.
+Stream<LicenseEntry> _fontLicense() async* {
+  final text = await rootBundle.loadString(
+    'assets/fonts/ibm_plex_sans_arabic/OFL.txt',
+  );
+  yield LicenseEntryWithLineBreaks(const ['IBM Plex Sans Arabic'], text);
 }
 
 class NbeApp extends StatelessWidget {

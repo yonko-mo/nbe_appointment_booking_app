@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_sizes.dart';
 import 'field_shell.dart';
 
 /// The dropdown used for the branch and the time. The arrow is at the end of
@@ -16,6 +17,7 @@ class BookingDropdown<T> extends StatelessWidget {
     required this.onChanged,
     required this.hasError,
     this.isValueEnabled,
+    this.readPlaceholder = true,
     this.placeholderColor = AppColors.textSecondary,
     this.dimmed = false,
     this.fillColor,
@@ -33,6 +35,10 @@ class BookingDropdown<T> extends StatelessWidget {
 
   /// Values for which this returns false are listed but cannot be picked.
   final bool Function(T value)? isValueEnabled;
+
+  /// False when the placeholder only repeats the field's label, so that
+  /// screen readers do not say it twice.
+  final bool readPlaceholder;
   final Color placeholderColor;
 
   /// Fades the field, as the design does while it cannot be used. An error
@@ -46,11 +52,14 @@ class BookingDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final enabled = onChanged != null;
-    final hint = Text(
-      placeholder,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyLarge?.copyWith(color: placeholderColor),
+    final hint = ExcludeSemantics(
+      excluding: !readPlaceholder,
+      child: Text(
+        placeholder,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: textTheme.bodyLarge?.copyWith(color: placeholderColor),
+      ),
     );
     Widget label(T value, {Color? color}) => Text(
       labelOf(value),
@@ -87,12 +96,16 @@ class BookingDropdown<T> extends StatelessWidget {
             ),
         ],
         // Keeps the chosen value dark when the field is locked: the design
-        // only fades it.
+        // only fades it. Material marks the field as a button only through
+        // the placeholder, so the chosen value says it too.
         selectedItemBuilder: (context) => [
           for (final item in values)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: label(item, color: AppColors.text),
+            Semantics(
+              button: true,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: label(item, color: AppColors.text),
+              ),
             ),
         ],
         onChanged: onChanged,
@@ -103,7 +116,7 @@ class BookingDropdown<T> extends StatelessWidget {
         icon: const Icon(Icons.keyboard_arrow_down),
         iconEnabledColor: AppColors.textSecondary,
         dropdownColor: AppColors.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: AppRadii.fieldBorder,
         menuMaxHeight: 320,
         decoration: bookingFieldDecoration(
           icon: icon,

@@ -35,13 +35,17 @@ More screenshots, including validation, loading and error states, are in
   refusal whose reason cannot be known for certain.
 - Recovery from unclear results: a booking saved while its reply was lost is
   still shown as successful (see [Reliability](#reliability)).
+- Screen reader support: TalkBack reads each field as one item with its label,
+  value and any error, and announces taken slots as unavailable.
+- The font is bundled, so the design shows correctly even offline on first
+  launch.
 
 ## Tech stack
 
 | Area | Choice |
 |---|---|
 | Framework | Flutter 3.50 (stable), Dart 3.14 |
-| UI | `material_ui`, `google_fonts` (IBM Plex Sans Arabic), `flutter_localizations` |
+| UI | `material_ui`, `flutter_localizations`, IBM Plex Sans Arabic bundled in `assets/fonts/` (SIL Open Font License) |
 | State management | `flutter_bloc` (Cubit) |
 | Backend | Firebase: `firebase_core`, `cloud_firestore` |
 | Dates and time zones | `intl`, `timezone` (Africa/Cairo) |
@@ -79,9 +83,10 @@ lib/
 ```
 
 - `BookingView` is presentational. It collects and validates input and knows
-  nothing about Firebase.
-- `BookingPage` connects it to `SlotsCubit` (live taken slots for the chosen
-  branch and date) and `BookingCubit` (submitting a booking).
+  nothing about Firebase or where the branch list comes from.
+- `BookingPage` gives it the branches and connects it to `SlotsCubit` (live
+  taken slots for the chosen branch and date) and `BookingCubit` (submitting
+  a booking).
 
 ## Firebase integration
 
