@@ -59,21 +59,31 @@ class BookingDropdown<T> extends StatelessWidget {
       style: color == null ? null : TextStyle(color: color),
     );
 
+    // Material does not tell screen readers that an item is disabled, so they
+    // would read a taken item like any other. Where some values can be
+    // unavailable, each item states it, merged into Material's own node.
+    Widget item(T option) {
+      final isEnabled = isValueEnabled?.call(option) ?? true;
+      final child = label(
+        option,
+        color: isEnabled
+            ? null
+            : AppColors.textSecondary.withValues(alpha: 0.4),
+      );
+      if (isValueEnabled == null) return child;
+      return Semantics(enabled: isEnabled, child: child);
+    }
+
     return Opacity(
       opacity: dimmed && !hasError ? 0.7 : 1,
       child: DropdownButtonFormField<T>(
         initialValue: value,
         items: [
-          for (final item in values)
+          for (final option in values)
             DropdownMenuItem(
-              value: item,
-              enabled: isValueEnabled?.call(item) ?? true,
-              child: label(
-                item,
-                color: isValueEnabled?.call(item) ?? true
-                    ? null
-                    : AppColors.textSecondary.withValues(alpha: 0.4),
-              ),
+              value: option,
+              enabled: isValueEnabled?.call(option) ?? true,
+              child: item(option),
             ),
         ],
         // Keeps the chosen value dark when the field is locked: the design

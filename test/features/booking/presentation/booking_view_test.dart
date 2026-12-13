@@ -277,6 +277,55 @@ void main() {
     expect(find.text('9:15 صباحًا'), findsOneWidget);
   });
 
+  testWidgets('screen readers hear a taken slot as unavailable', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    _screen(tester);
+    await tester.pumpWidget(
+      _app(BookingView(schedule: _schedule, takenSlots: const {'09:00'})),
+    );
+    await _chooseBranch(tester, 0);
+    await _chooseDay(tester, '14');
+    await _openTimes(tester);
+
+    // The taken slot: disabled, and nothing to activate.
+    expect(
+      tester.getSemantics(find.text('9 صباحًا').last),
+      isSemantics(
+        label: '9 صباحًا',
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+    );
+    // A free slot: enabled, and can be chosen.
+    expect(
+      tester.getSemantics(find.text('9:15 صباحًا').last),
+      isSemantics(
+        label: '9:15 صباحًا',
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('branch items keep their usual semantics', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _screen(tester);
+    await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
+    await _tap(tester, find.byType(BranchField));
+
+    final name = staticBranches.first.name;
+    expect(
+      tester.getSemantics(find.text(name).last),
+      isSemantics(label: name, hasEnabledState: false, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('clears a chosen slot that becomes taken', (tester) async {
     _screen(tester);
     await tester.pumpWidget(_app(BookingView(schedule: _schedule)));
