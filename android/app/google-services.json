@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "769581029775",
+    "project_id": "nbe-appointment-booking",
+    "storage_bucket": "nbe-appointment-booking.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:769581029775:android:76e38084bfa9219c01d3fa",
+        "android_client_info": {
+          "package_name": "com.example.nbe_appointment_booking_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqn70yRe-5DN0M-WYnZTt3SfB2i8JZVuA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

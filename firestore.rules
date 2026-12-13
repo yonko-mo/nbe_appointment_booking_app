@@ -1,0 +1,197 @@
+rules_version = '2';
+
+// NBE Appointment Booking.
+//
+// There is no authentication, so anyone can call the database directly. These
+// rules are the only enforcement; the checks in the app are there to help the
+// user. Tests: firestore_tests/.
+//
+// A booking is three documents, written together or not at all:
+//   slots/{slotId}            public: says that a slot is taken, and holds a
+//                             random reference so the app can tell its own
+//                             booking from someone else's
+//   bookings/{slotId}         private: who took it
+//   nationalIds/{nationalId}  private: that ID's latest appointment
+//
+// slotId is {branchId}_{yyyy-MM-dd}_{HHmm}. Nothing is ever deleted.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function slotPath(slotId) {
+      return /databases/$(database)/documents/slots/$(slotId);
+    }
+    function bookingPath(slotId) {
+      return /databases/$(database)/documents/bookings/$(slotId);
+    }
+    function lockPath(nationalId) {
+      return /databases/$(database)/documents/nationalIds/$(nationalId);
+    }
+
+    // Must match lib/features/booking/data/static_branches.dart.
+    function branches() {
+      return {
+        'cairo_el_sabeen': 'السبعين',
+        'cairo_sarayat_el_maadi': 'سرايات المعادى',
+        'cairo_merghany': 'الميرغنى',
+        'cairo_abo_dawood_el_zahery': 'ابوداود الظاهرى',
+        'cairo_ahmed_fakhry': 'احمد فخرى',
+        'cairo_ain_shams': 'عين شمس',
+        'cairo_moqattam': 'المقطم',
+        'cairo_el_khamsin': 'الخمسين – زهراء المعادي',
+        'giza_dokki': 'الدقى',
+        'giza_sudan_street': 'شارع السودان',
+        'giza_citymark_mall': 'مول سيتي مارك – الشيخ زايد',
+        'giza_mostafa_kamel_faisal': 'مصطفى كامل بفيصل',
+        'alex_moharram_bek': 'محرم بك',
+        'alex_raml_second': 'رمل ثان السيوف'
+      };
+    }
+
+    // ---- Cairo time --------------------------------------------------------
+
+    // The server's clock. The tests replace this to check fixed moments.
+    function now() {
+      return request.time;
+    }
+
+    // Rules have no time zone database, so Egypt's daylight saving law is
+    // written out: UTC+3 from 00:00 on the last Friday of April until 24:00 on
+    // the last Thursday of October, UTC+2 otherwise. If the law changes, this
+    // must change too.
+    function summerStartsAt(year) {
+      let april30 = timestamp.date(year, 4, 30);
+      // dayOfWeek(): Monday is 1, Friday is 5, Sunday is 7.
+      let lastFriday = april30
+          - duration.value((april30.dayOfWeek() + 2) % 7, 'd');
+      return lastFriday - duration.value(2, 'h');
+    }
+    function summerEndsAt(year) {
+      let october31 = timestamp.date(year, 10, 31);
+      let lastThursday = october31
+          - duration.value((october31.dayOfWeek() + 3) % 7, 'd');
+      return lastThursday + duration.value(21, 'h');
+    }
+    function cairoOffsetHours(instant) {
+      return instant >= summerStartsAt(instant.year())
+          && instant < summerEndsAt(instant.year()) ? 3 : 2;
+    }
+
+    // The date in Cairo, held as midnight UTC so that dates compare directly.
+    function cairoDate(instant) {
+      return (instant + duration.value(cairoOffsetHours(instant), 'h')).date();
+    }
+    function cairoToday() {
+      return cairoDate(now());
+    }
+
+    // ---- Field checks ------------------------------------------------------
+
+    function hasExactly(data, names) {
+      return data.keys().hasAll(names) && data.keys().hasOnly(names);
+    }
+
+    function toDate(text) {
+      return timestamp.date(int(text[0:4]), int(text[5:7]), int(text[8:10]));
+    }
+
+    // A real calendar date written as yyyy-MM-dd.
+    function isDate(text) {
+      return text is string
+          && text.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && toDate(text).month() == int(text[5:7])
+          && toDate(text).day() == int(text[8:10]);
+    }
+
+    // Exactly the next 10 working days, never today. Any 14 days in a row hold
+    // exactly 10 working days (Sunday to Thursday), so "after today, at most 14
+    // days ahead, and not Friday or Saturday" is that set and nothing more.
+    function isBookable(date) {
+      let today = cairoToday();
+      return date > today
+          && date <= today + duration.value(14, 'd')
+          && !(date.dayOfWeek() in [5, 6]);
+    }
+
+    // The format of a National ID only. It cannot show that the ID exists or
+    // belongs to the person booking.
+    function isNationalId(id) {
+      return id is string
+          && id.matches('[23][0-9]{13}')
+          && isBirthDate(
+              (id[0] == '2' ? 1900 : 2000) + int(id[1:3]),
+              int(id[3:5]),
+              int(id[5:7]));
+    }
+    function isBirthDate(year, month, day) {
+      let birth = timestamp.date(year, month, day);
+      return birth.month() == month
+          && birth.day() == day
+          && birth <= cairoToday();
+    }
+
+    // ---- Documents ---------------------------------------------------------
+
+    function sameSlot(a, b) {
+      return a.branchId == b.branchId && a.date == b.date && a.time == b.time;
+    }
+
+    // Public, so the app can grey out taken times. It holds nothing personal.
+    match /slots/{slotId} {
+      allow read: if true;
+
+      // Only together with a new booking, which checks the date. The app
+      // makes `ref` at random; it identifies nothing and grants nothing.
+      allow create: if hasExactly(request.resource.data,
+              ['branchId', 'date', 'time', 'ref'])
+          && request.resource.data.ref is string
+          && request.resource.data.ref.matches('[0-9a-f]{32}')
+          && request.resource.data.branchId in branches()
+          && request.resource.data.time.matches('(09|1[0-4]):(00|15|30|45)')
+          && slotId == request.resource.data.branchId
+              + '_' + request.resource.data.date
+              + '_' + request.resource.data.time.replace(':', '')
+          && !exists(bookingPath(slotId))
+          && existsAfter(bookingPath(slotId));
+    }
+
+    match /bookings/{slotId} {
+      allow read: if false;
+
+      // Only together with its new slot and the lock of its National ID.
+      allow create: if hasExactly(request.resource.data,
+              ['nationalId', 'branchId', 'branchName', 'date', 'time',
+               'createdAt'])
+          && isNationalId(request.resource.data.nationalId)
+          && request.resource.data.branchName
+              == branches()[request.resource.data.branchId]
+          && isDate(request.resource.data.date)
+          && isBookable(toDate(request.resource.data.date))
+          && request.resource.data.createdAt == request.time
+          && !exists(slotPath(slotId))
+          && sameSlot(request.resource.data, getAfter(slotPath(slotId)).data)
+          && getAfter(lockPath(request.resource.data.nationalId)).data.slotId
+              == slotId;
+    }
+
+    // The one-upcoming-booking rule. The app never reads it: these checks run
+    // on the server as part of the same commit.
+    match /nationalIds/{nationalId} {
+      allow read: if false;
+
+      allow create: if locksNewBooking(nationalId);
+
+      // Replaced only after the previous appointment's date has passed.
+      allow update: if toDate(resource.data.date) < cairoToday()
+          && locksNewBooking(nationalId);
+    }
+
+    function locksNewBooking(nationalId) {
+      let lock = request.resource.data;
+      let booking = bookingPath(lock.slotId);
+      return hasExactly(lock, ['slotId', 'date'])
+          && !exists(booking)
+          && getAfter(booking).data.nationalId == nationalId
+          && getAfter(booking).data.date == lock.date;
+    }
+  }
+}
