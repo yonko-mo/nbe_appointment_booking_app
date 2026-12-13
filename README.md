@@ -58,6 +58,13 @@ depend on an abstract repository, and Firebase is used only in the data layer
 and `main.dart`. Dependencies are passed through constructors, without a
 service locator.
 
+![NBE Appointment Booking — System Architecture](docs/architecture.png)
+
+The diagram shows the layers, the live read of taken slots (blue) and the
+booking transaction (red). [docs/architecture.md](docs/architecture.md)
+explains each step and links an overview, an SVG version and the editable
+draw.io source.
+
 ```
 lib/
 ├── main.dart                     # Firebase init, builds the repository
