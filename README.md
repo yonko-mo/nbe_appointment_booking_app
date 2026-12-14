@@ -11,7 +11,7 @@ of Egypt.
 
 | Form | Time slots | Booked |
 |---|---|---|
-| ![Booking form](docs/screenshots/form.png) | ![Time slots](docs/screenshots/time_slots.png) | ![Success](docs/screenshots/success.png) |
+| ![Booking form](images/form.png) | ![Time slots](images/time_slots.png) | ![Success](images/success.png) |
 
 ## Features
 
@@ -55,7 +55,7 @@ depend on an abstract repository, and Firebase is used only in the data layer
 and `main.dart`. Dependencies are passed through constructors, without a
 service locator.
 
-![NBE Appointment Booking — System Architecture](docs/architecture.png)
+![NBE Appointment Booking — System Architecture](images/architecture.png)
 
 The diagram shows the layers, the live read of taken slots (blue) and the
 booking transaction (red). [docs/architecture.md](docs/architecture.md)

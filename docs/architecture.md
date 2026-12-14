@@ -1,16 +1,16 @@
 # System Architecture
 
-![NBE Appointment Booking — Architecture Overview](architecture_overview.png)
+![NBE Appointment Booking — Architecture Overview](architecture_overview.svg)
 
 The overview shows the layers and the two flows. The detailed diagram below
 adds every step (R1–R7, B1–B8), the documents and the rules.
 
-![NBE Appointment Booking — System Architecture](architecture.png)
+![NBE Appointment Booking — System Architecture](../images/architecture.png)
 
 | File | Content |
 |---|---|
-| [`architecture_overview.png`](architecture_overview.png) · [`.svg`](architecture_overview.svg) | Overview, sized to read on a phone held sideways |
-| [`architecture.png`](architecture.png) · [`.svg`](architecture.svg) | Detailed diagram; the SVG stays sharp when zoomed |
+| [`architecture_overview.svg`](architecture_overview.svg) | Overview, sized to read on a phone held sideways |
+| [`../images/architecture.png`](../images/architecture.png) · [`architecture.svg`](architecture.svg) | Detailed diagram; the SVG stays sharp when zoomed |
 | [`architecture.drawio`](architecture.drawio) | Editable source of both, as two pages: *Detailed* and *Overview* |
 
 Open the `.drawio` file in [draw.io](https://app.diagrams.net) or the draw.io
