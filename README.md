@@ -11,10 +11,7 @@ of Egypt.
 
 | Form | Time slots | Booked |
 |---|---|---|
-| ![Booking form](docs/ui_review/emulator_default.png) | ![Time slots](docs/ui_review/emulator_time_list.png) | ![Success](docs/ui_review/4_success.png) |
-
-More screenshots, including validation, loading and error states, are in
-[`docs/ui_review/`](docs/ui_review/).
+| ![Booking form](docs/screenshots/form.png) | ![Time slots](docs/screenshots/time_slots.png) | ![Success](docs/screenshots/success.png) |
 
 ## Features
 
